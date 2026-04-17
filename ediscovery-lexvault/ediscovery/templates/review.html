@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review — {{ doc.original_filename }} — LexVault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+<div class="app-shell review-shell">
+  <header class="topbar review-topbar">
+    <div class="topbar-brand">
+      <a href="/matter/{{ matter.id }}" class="brand-back">‹ Back</a>
+    </div>
+    <div class="review-nav">
+      {% if prev_id %}
+      <a href="/matter/{{ matter.id }}/review/{{ prev_id }}" class="nav-arrow">‹ Prev</a>
+      {% else %}
+      <span class="nav-arrow disabled">‹ Prev</span>
+      {% endif %}
+      <span class="review-position">{{ position }} / {{ total }}</span>
+      {% if next_id %}
+      <a href="/matter/{{ matter.id }}/review/{{ next_id }}" class="nav-arrow">Next ›</a>
+      {% else %}
+      <span class="nav-arrow disabled">Next ›</span>
+      {% endif %}
+    </div>
+    <div class="topbar-actions">
+      <a href="/api/matters/{{ matter.id }}/documents/{{ doc.id }}/file" target="_blank" class="btn btn-ghost btn-sm">⬇ Download</a>
+    </div>
+  </header>
+
+  <div class="review-layout">
+    <!-- Document Viewer -->
+    <div class="doc-viewer">
+      <div class="viewer-header">
+        <div class="viewer-filename">{{ doc.original_filename }}</div>
+        <div class="viewer-meta">
+          {% if doc.doc_date %}<span class="meta-chip">📅 {{ doc.doc_date.strftime('%b %d, %Y') if doc.doc_date }}</span>{% endif %}
+          {% if doc.author %}<span class="meta-chip">✍ {{ doc.author }}</span>{% endif %}
+          {% if doc.custodian %}<span class="meta-chip">👤 {{ doc.custodian }}</span>{% endif %}
+          {% if doc.page_count %}<span class="meta-chip">📄 {{ doc.page_count }}p</span>{% endif %}
+          <span class="meta-chip file-type">{{ doc.file_type or 'unknown' }}</span>
+          {% if doc.is_duplicate %}<span class="meta-chip duplicate-badge">DUPLICATE</span>{% endif %}
+        </div>
+      </div>
+
+      <!-- Email headers (shown for email docs) -->
+      {% if doc.email_from %}
+      <div class="email-headers">
+        <div class="email-header-row"><span class="eh-label">From:</span><span class="eh-value">{{ doc.email_from }}</span></div>
+        {% if doc.email_to %}<div class="email-header-row"><span class="eh-label">To:</span><span class="eh-value">{{ doc.email_to }}</span></div>{% endif %}
+        {% if doc.email_cc %}<div class="email-header-row"><span class="eh-label">CC:</span><span class="eh-value">{{ doc.email_cc }}</span></div>{% endif %}
+        {% if doc.subject %}<div class="email-header-row"><span class="eh-label">Subject:</span><span class="eh-value subject">{{ doc.subject }}</span></div>{% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Document text content -->
+      <div class="doc-text-content" id="doc-text">
+        {% if doc.extracted_text %}
+        <div class="doc-text">{{ doc.extracted_text }}</div>
+        {% elif doc.processing_status == 'pending' or doc.processing_status == 'processing' %}
+        <div class="processing-notice">
+          <div class="spinner"></div>
+          <p>Document is being processed…</p>
+        </div>
+        {% elif doc.processing_status == 'error' %}
+        <div class="error-notice">
+          <p>⚠ Processing error: {{ doc.processing_error or 'Unknown error' }}</p>
+          <a href="/api/matters/{{ matter.id }}/documents/{{ doc.id }}/file" class="btn btn-ghost btn-sm">Download original</a>
+        </div>
+        {% else %}
+        <div class="no-text-notice">
+          <p>No text extracted from this document.</p>
+          <a href="/api/matters/{{ matter.id }}/documents/{{ doc.id }}/file" class="btn btn-ghost btn-sm">View original file</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Coding Panel -->
+    <aside class="coding-panel">
+      <div class="coding-section">
+        <div class="coding-label">Review Status</div>
+        <div class="coding-options">
+          <button class="code-btn {% if doc.review_status == 'reviewed' %}active{% endif %}" 
+                  data-field="review_status" data-value="reviewed">✓ Reviewed</button>
+          <button class="code-btn {% if doc.review_status == 'needs_review' %}active needs_review{% endif %}"
+                  data-field="review_status" data-value="needs_review">⚠ Needs Review</button>
+          <button class="code-btn {% if doc.review_status == 'unreviewed' %}active{% endif %}"
+                  data-field="review_status" data-value="unreviewed">○ Unreviewed</button>
+        </div>
+      </div>
+
+      <div class="coding-section">
+        <div class="coding-label">Responsiveness</div>
+        <div class="coding-options">
+          <button class="code-btn responsive {% if doc.responsiveness == 'responsive' %}active{% endif %}"
+                  data-field="responsiveness" data-value="responsive">✓ Responsive</button>
+          <button class="code-btn {% if doc.responsiveness == 'non_responsive' %}active{% endif %}"
+                  data-field="responsiveness" data-value="non_responsive">✕ Non-Responsive</button>
+          <button class="code-btn {% if doc.responsiveness == 'unknown' %}active{% endif %}"
+                  data-field="responsiveness" data-value="unknown">? Unknown</button>
+        </div>
+      </div>
+
+      <div class="coding-section">
+        <div class="coding-label">Privilege</div>
+        <div class="coding-options">
+          <button class="code-btn {% if doc.privilege_status == 'not_privileged' %}active{% endif %}"
+                  data-field="privilege_status" data-value="not_privileged">Not Privileged</button>
+          <button class="code-btn privileged {% if doc.privilege_status == 'privileged' %}active{% endif %}"
+                  data-field="privilege_status" data-value="privileged">⚖ Privileged</button>
+          <button class="code-btn {% if doc.privilege_status == 'work_product' %}active{% endif %}"
+                  data-field="privilege_status" data-value="work_product">WP Work Product</button>
+          <button class="code-btn {% if doc.privilege_status == 'redact' %}active{% endif %}"
+                  data-field="privilege_status" data-value="redact">✂ Redact</button>
+        </div>
+      </div>
+
+      <div id="priv-basis-section" class="coding-section" 
+           style="{{ 'display:block' if doc.privilege_status in ['privileged','work_product','redact'] else 'display:none' }}">
+        <div class="coding-label">Privilege Basis</div>
+        <textarea class="form-input" id="priv-basis" rows="3" 
+                  placeholder="e.g. Attorney-client communication, work product…"
+                  onblur="saveField('privilege_basis', this.value)">{{ doc.privilege_basis or '' }}</textarea>
+      </div>
+
+      <div class="coding-section">
+        <div class="coding-label">Tags</div>
+        <div id="doc-tags" class="doc-tags-list">
+          {% for tag in doc.tags %}
+          <span class="tag-pill" style="background: {{ tag.color }}20; border-color: {{ tag.color }}; color: {{ tag.color }}" 
+                data-tag-id="{{ tag.id }}">
+            {{ tag.name }}
+            <button onclick="removeTag('{{ tag.id }}')" class="tag-remove">✕</button>
+          </span>
+          {% endfor %}
+        </div>
+        <select class="form-select" id="tag-select" onchange="addTag(this.value); this.value=''">
+          <option value="">+ Add tag…</option>
+          {% for tag in tags %}
+          <option value="{{ tag.id }}">{{ tag.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="coding-section">
+        <div class="coding-label">Notes</div>
+        <textarea class="form-input" id="doc-notes" rows="4" 
+                  placeholder="Reviewer notes…"
+                  onblur="saveField('notes', this.value)">{{ doc.notes or '' }}</textarea>
+      </div>
+
+      <!-- Metadata section -->
+      <div class="coding-section">
+        <div class="coding-label">Metadata</div>
+        <div class="meta-grid">
+          <div class="meta-row"><span class="meta-key">File Size</span><span class="meta-val">{{ (doc.file_size / 1024)|int }}KB</span></div>
+          <div class="meta-row"><span class="meta-key">MD5</span><span class="meta-val mono">{{ (doc.md5_hash or '')[:16] }}…</span></div>
+          {% if doc.bates_begin %}<div class="meta-row"><span class="meta-key">Bates</span><span class="meta-val">{{ doc.bates_begin }}{% if doc.bates_end != doc.bates_begin %} – {{ doc.bates_end }}{% endif %}</span></div>{% endif %}
+          <div class="meta-row"><span class="meta-key">Processing</span>
+            <span class="meta-val status-{{ doc.processing_status }}">{{ doc.processing_status }}</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const MATTER_ID = '{{ matter.id }}';
+  const DOC_ID = '{{ doc.id }}';
+</script>
+<script src="/static/js/main.js"></script>
+<script src="/static/js/review.js"></script>
+</body>
+</html>
